@@ -1,0 +1,65 @@
+services:
+  # Development service
+  web-dev:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: development
+    container_name: nezent-pay-dev
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:8000
+      - VITE_CHOKIDAR_USEPOLLING=true
+      - WATCHPACK_POLLING=true
+      - VITE_HOST=0.0.0.0
+      - VITE_PORT=5173
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./apps/web:/app:cached
+      - /app/node_modules
+    networks:
+      - nezent-network
+    profiles:
+      - dev
+
+  # Production service
+  web-prod:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: production
+    container_name: nezent-pay-prod
+    environment:
+      - NODE_ENV=production
+      - VITE_API_URL=https://api.example.com
+    ports:
+      - "8787:8787"
+    networks:
+      - nezent-network
+    profiles:
+      - prod
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "bun", "--version"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  # Build validation service (for testing builds)
+  web-builder:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      target: builder
+    container_name: nezent-pay-builder
+    command: echo "Build stage completed successfully"
+    networks:
+      - nezent-network
+    profiles:
+      - build
+
+networks:
+  nezent-network:
+    driver: bridge
